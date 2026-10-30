@@ -63,6 +63,12 @@ dev = [
     "twine==7.*",
     "wheel==0.48.*",
 ]
+gnome-keyring = [
+    "pygobject==3.*"
+]
+kwallet = [
+    "dbus-python==1.*"
+]
 
 [project.scripts]
 pycookiecheat = "pycookiecheat.__main__:main"
