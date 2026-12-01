@@ -289,6 +289,12 @@ def chrome_cookies(
     else:
         raise OSError("This script only works on MacOS or Linux.")
 
+    # NB 20261201: the salt is now `b"pepper"` in certain contexts, for example
+    # on macOS when using a non-default keychain location. In these
+    # contexts, one would either need to update the salt below or use the
+    # `--disable-features=KeychainKeyProviderUserDataDirProtection` flag,
+    # which is the approach we are taking in our tests.
+    # See also: https://github.com/chromium/chromium/blob/0de985b1a47f5a7047824c742e6db9e0e8a095d9/chrome/browser/browser_process_impl.cc#L1707
     config.update({
         "init_vector": b" " * 16,
         "length": 16,

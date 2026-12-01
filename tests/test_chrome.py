@@ -47,7 +47,11 @@ def ci_setup() -> t.Generator:
             cookies_home,
             headless=False,
             chromium_sandbox=False,
-            args=["--no-sandbox", "--disable-setuid-sandbox"],
+            args=[
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-features=KeychainKeyProviderUserDataDirProtection",
+            ],
             ignore_default_args=[
                 "--use-mock-keychain",
             ],
@@ -89,8 +93,9 @@ def test_no_cookies(ci_setup: str) -> None:
 def test_fake_cookie(ci_setup: str) -> None:
     """Tests a fake cookie from the website below.
 
-    For this to pass, you'll have to visit the url and put in "TestCookie" and
-    "Just_a_test!" to set a temporary cookie with the appropriate values.
+    For this to pass, you'll have to visit the url and put in
+    "test_pycookiecheat" and "It worked!" to set a temporary cookie with the
+    appropriate values.
     """
     cookies = t.cast(
         dict,
