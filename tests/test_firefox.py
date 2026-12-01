@@ -2,7 +2,7 @@
 
 import re
 import typing as t
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -193,7 +193,8 @@ def cookie_server() -> t.Iterator[int]:
             # never saved to disk. (Well, _technically_ they sometimes are,
             # when the browser is set to resume the session on restart, but we
             # aren't concerned with that here.)
-            this_time_tomorrow = datetime.utcnow() + timedelta(days=1)
+            now = datetime.now(UTC)
+            this_time_tomorrow = now + timedelta(days=1)
             cookie["foo"]["expires"] = this_time_tomorrow.strftime(
                 "%a, %d %b %Y %H:%M:%S GMT"
             )
