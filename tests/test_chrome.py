@@ -59,15 +59,17 @@ def ci_setup() -> t.Generator:
         )
         page = browser.new_page()
         page.goto("https://n8henrie.com")
-        browser.add_cookies([
-            {
-                "name": "test_pycookiecheat",
-                "value": "It worked!",
-                "domain": "n8henrie.com",
-                "path": "/",
-                "expires": int(time.time()) + 300,
-            }
-        ])
+        browser.add_cookies(
+            [
+                {
+                    "name": "test_pycookiecheat",
+                    "value": "It worked!",
+                    "domain": "n8henrie.com",
+                    "path": "/",
+                    "expires": int(time.time()) + 300,
+                }
+            ]
+        )
         browser.close()
         cookie_file = Path(cookies_home) / "Default" / "Cookies"
         yield cookie_file
