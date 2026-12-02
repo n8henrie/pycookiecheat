@@ -1,4 +1,5 @@
 MSPV:
     - 3.10
-        - Replace `t.Union` with `|`
         - several places that match would work well
+
+  /Users/n8henrie/git/pycookiecheat/tests/test_firefox.py:196: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).

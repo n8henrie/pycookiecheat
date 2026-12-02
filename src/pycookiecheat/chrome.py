@@ -14,7 +14,6 @@ from __future__ import annotations
 import logging
 import sqlite3
 import sys
-import typing as t
 from pathlib import Path
 
 import keyring
@@ -255,10 +254,10 @@ def chrome_cookies(
     *,
     browser: BrowserType = BrowserType.CHROME,
     as_cookies: bool = False,
-    cookie_file: t.Optional[t.Union[str, Path]] = None,
-    curl_cookie_file: t.Optional[t.Union[str, Path]] = None,
-    password: t.Optional[t.Union[bytes, str]] = None,
-) -> t.Union[dict, list[Cookie]]:
+    cookie_file: Path | str | None = None,
+    curl_cookie_file: Path | str | None = None,
+    password: bytes | str | None = None,
+) -> dict | list[Cookie]:
     """Retrieve cookies from Chrome/Chromium on MacOS or Linux.
 
     To facilitate comparison, please try to keep arguments in `chrome_cookies`

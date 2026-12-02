@@ -20,7 +20,6 @@ import shutil
 import sqlite3
 import sys
 import tempfile
-import typing as t
 from pathlib import Path
 
 from pycookiecheat.common import (
@@ -143,8 +142,8 @@ def _copy_if_exists(src: list[Path], dest: Path) -> None:
 def _load_firefox_cookie_db(
     profiles_dir: Path,
     tmp_dir: Path,
-    profile_name: t.Optional[str] = None,
-    cookie_file: t.Optional[t.Union[str, Path]] = None,
+    profile_name: str | None = None,
+    cookie_file: Path | str | None = None,
 ) -> Path:
     """
     Return a file path to the selected browser profile's cookie database.
@@ -201,10 +200,10 @@ def firefox_cookies(
     *,
     browser: BrowserType = BrowserType.FIREFOX,
     as_cookies: bool = False,
-    cookie_file: t.Optional[t.Union[str, Path]] = None,
-    curl_cookie_file: t.Optional[str] = None,
-    profile_name: t.Optional[str] = None,
-) -> t.Union[dict, list[Cookie]]:
+    cookie_file: Path | str | None = None,
+    curl_cookie_file: str | None = None,
+    profile_name: str | None = None,
+) -> dict | list[Cookie]:
     """Retrieve cookies from Firefox on MacOS or Linux.
 
     To facilitate comparison, please try to keep arguments in `chrome_cookies`

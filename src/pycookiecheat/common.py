@@ -154,11 +154,11 @@ def get_cookies(
     *,
     browser: BrowserType = BrowserType.CHROME,
     as_cookies: bool = False,
-    cookie_file: t.Optional[t.Union[str, Path]] = None,
-    curl_cookie_file: t.Optional[str] = None,
-    password: t.Optional[t.Union[bytes, str]] = None,
-    firefox_profile_name: t.Optional[str] = None,
-) -> t.Union[dict, list[Cookie]]:
+    cookie_file: Path | str | None = None,
+    curl_cookie_file: str | None = None,
+    password: bytes | str | None = None,
+    firefox_profile_name: str | None = None,
+) -> dict | list[Cookie]:
     """Retrieve cookies from supported browsers on MacOS or Linux.
 
     Common entrypoint that passes parameters on to `chrome_cookies` or
