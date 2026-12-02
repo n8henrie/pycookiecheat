@@ -352,12 +352,12 @@ def chrome_cookies(
     # Check whether the column name is `secure` or `is_secure`
     secure_column_name = "is_secure"
     for (
-        sl_no,
+        _sl_no,
         column_name,
-        data_type,
-        is_null,
-        default_val,
-        pk,
+        _data_type,
+        _is_null,
+        _default_val,
+        _pk,
     ) in conn.execute("PRAGMA table_info(cookies)"):
         if column_name == "secure":
             secure_column_name = "secure AS is_secure"
