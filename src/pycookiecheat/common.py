@@ -6,7 +6,7 @@ import logging
 import typing as t
 import urllib.parse
 from dataclasses import dataclass
-from enum import Enum, unique
+from enum import StrEnum, unique
 from pathlib import Path
 from warnings import warn
 
@@ -80,7 +80,7 @@ def deprecation_warning(msg: str) -> None:
 
 
 @unique
-class BrowserType(str, Enum):
+class BrowserType(StrEnum):
     """Provide discrete values for recognized browsers.
 
     This utility class helps ensure that the requested browser is specified
@@ -89,9 +89,6 @@ class BrowserType(str, Enum):
 
     >>> "chrome" is BrowserType.CHROME
     True
-
-    TODO: consider using `enum.StrEnum` once pycookiecheat depends on python >=
-    3.11
     """
 
     BRAVE = "brave"
