@@ -61,7 +61,6 @@ def main() -> None:
 
     logging.basicConfig(level=max(logging.ERROR - 10 * args.verbose, 0))
 
-    # todo: make this a match statement once MSPV is 3.10
     browser = BrowserType(args.browser)
 
     cookies = get_cookies(

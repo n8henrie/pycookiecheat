@@ -230,17 +230,18 @@ def firefox_cookies(
     # Force a ValueError early if a string of an unrecognized browser is passed
     browser = BrowserType(browser)
 
-    if sys.platform.startswith("linux"):
-        os = "linux"
-    elif sys.platform == "darwin":
-        os = "macos"
-    elif sys.platform == "win32":
-        os = "windows"
-    else:
-        raise OSError(
-            "This script only works on "
-            + ", ".join(FIREFOX_OS_PROFILE_DIRS.keys())
-        )
+    match sys.platform:
+        case platform if platform.startswith("linux"):
+            os = "linux"
+        case "darwin":
+            os = "macos"
+        case "win32":
+            os = "windows"
+        case _:
+            raise OSError(
+                "This script only works on "
+                + ", ".join(FIREFOX_OS_PROFILE_DIRS.keys())
+            )
 
     profiles_dir = _get_profiles_dir_for_os(os, browser)
 

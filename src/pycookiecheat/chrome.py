@@ -106,47 +106,46 @@ def get_macos_config(browser: BrowserType) -> dict:
         Config dictionary for Chrome/Chromium cookie decryption
     """
     app_support = Path("Library/Application Support")
-    # TODO: Refactor to exhaustive match statement once depending on >= 3.10
-    try:
-        cookies_suffix = {
-            BrowserType.CHROME: "Google/Chrome/Default/Cookies",
-            BrowserType.CHROMIUM: "Chromium/Default/Cookies",
-            BrowserType.BRAVE: "BraveSoftware/Brave-Browser/Default/Cookies",
-            BrowserType.SLACK: "Slack/Cookies",
-            BrowserType.VIVALDI: "Vivaldi/Default/Cookies",
-        }[browser]
-    except KeyError as e:
-        errmsg = (
-            f"{browser} is not a valid BrowserType for {__name__}"
-            ".get_macos_config"
-        )
-        raise ValueError(errmsg) from e
-    cookie_file = "~" / app_support / cookies_suffix
+
+    match browser:
+        case BrowserType.CHROME:
+            cookies_suffix = "Google/Chrome/Default/Cookies"
+        case BrowserType.CHROMIUM:
+            cookies_suffix = "Chromium/Default/Cookies"
+        case BrowserType.BRAVE:
+            cookies_suffix = "BraveSoftware/Brave-Browser/Default/Cookies"
+        case BrowserType.SLACK:
+            cookies_suffix = "Slack/Cookies"
+        case BrowserType.VIVALDI:
+            cookies_suffix = "Vivaldi/Default/Cookies"
+        case _:
+            errmsg = (
+                f"{browser} is not a valid BrowserType for {__name__}"
+                ".get_macos_config"
+            )
+            raise ValueError(errmsg)
 
     # Cookie location and keyring username in MacOS depends on whether the
     # application was installed from the App Store or direct download. To find
     # out, we simply assume it's direct download and fall back to App Store if
     # it's not there. Currently this distinction is only known for Slack, so
     # that is the only case handled here.
-    isAppStore = False
-    if browser is BrowserType.SLACK and not cookie_file.expanduser().exists():
-        isAppStore = True
-        cookie_file = (
-            "~/Library/Containers/com.tinyspeck.slackmacgap/Data"
-            / app_support
-            / cookies_suffix
-        )
-
+    cookie_file = "~" / app_support / cookies_suffix
     browser_name = browser.title()
+    match browser:
+        case BrowserType.SLACK if not cookie_file.expanduser().exists():
+            cookie_file = (
+                "~/Library/Containers/com.tinyspeck.slackmacgap/Data"
+                / app_support
+                / cookies_suffix
+            )
+            keyring_username = f"{browser_name} App Store Key"
+        case BrowserType.SLACK:
+            keyring_username = f"{browser_name} Key"
+        case _:
+            keyring_username = browser_name
+
     keyring_service_name = f"{browser_name} Safe Storage"
-
-    if browser is BrowserType.SLACK and isAppStore:
-        keyring_username = f"{browser_name} App Store Key"
-    elif browser is BrowserType.SLACK:
-        keyring_username = f"{browser_name} Key"
-    else:
-        keyring_username = f"{browser_name}"
-
     key_material = keyring.get_password(keyring_service_name, keyring_username)
     if key_material is None:
         errmsg = (
@@ -172,15 +171,19 @@ def get_linux_config(browser: BrowserType) -> dict:
     Returns:
         Config dictionary for Chrome/Chromium cookie decryption
     """
-    cookie_file = (
-        Path("~/.config")
-        / {
-            BrowserType.CHROME: "google-chrome/Default/Cookies",
-            BrowserType.CHROMIUM: "chromium/Default/Cookies",
-            BrowserType.BRAVE: "BraveSoftware/Brave-Browser/Default/Cookies",
-            BrowserType.SLACK: "Slack/Cookies",
-        }[browser]
-    )
+    match browser:
+        case BrowserType.CHROME:
+            cookies_suffix = "google-chrome/Default/Cookies"
+        case BrowserType.CHROMIUM:
+            cookies_suffix = "chromium/Default/Cookies"
+        case BrowserType.BRAVE:
+            cookies_suffix = "BraveSoftware/Brave-Browser/Default/Cookies"
+        case BrowserType.SLACK:
+            cookies_suffix = "Slack/Cookies"
+        case _:
+            raise ValueError(f"{browser} not supported on linux")
+
+    cookie_file = Path("~/.config") / cookies_suffix
 
     # Set the default linux password
     config = {
@@ -282,12 +285,13 @@ def chrome_cookies(
     browser = BrowserType(browser)
 
     # If running Chrome on MacOS
-    if sys.platform == "darwin":
-        config = get_macos_config(browser)
-    elif sys.platform.startswith("linux"):
-        config = get_linux_config(browser)
-    else:
-        raise OSError("This script only works on MacOS or Linux.")
+    match sys.platform:
+        case "darwin":
+            config = get_macos_config(browser)
+        case platform if platform.startswith("linux"):
+            config = get_linux_config(browser)
+        case _:
+            raise OSError("This script only works on MacOS or Linux.")
 
     # NB 20261201: the salt is now `b"pepper"` in certain contexts, for example
     # on macOS when using a non-default keychain location. In these
@@ -307,12 +311,13 @@ def chrome_cookies(
         cookie_file = config["cookie_file"]
     cookie_file = Path(cookie_file)
 
-    if isinstance(password, bytes):
-        config["key_material"] = password
-    elif isinstance(password, str):
-        config["key_material"] = password.encode("utf8")
-    elif isinstance(config["key_material"], str):
-        config["key_material"] = config["key_material"].encode("utf8")
+    match password:
+        case bytes():
+            config["key_material"] = password
+        case str():
+            config["key_material"] = password.encode("utf8")
+        case _ if isinstance(config["key_material"], str):
+            config["key_material"] = config["key_material"].encode("utf8")
 
     kdf = PBKDF2HMAC(
         algorithm=SHA1(),
