@@ -21,9 +21,9 @@ def _cli() -> argparse.ArgumentParser:
         "-p",
         "--firefox-profile",
         help="Subdirectory name (or glob pattern) of the Firefox profile to "
-             "search for cookies (e.g., ashu3ae.default) -- if none given it "
-             "will find the configured default profile. Unused for non-Firefox "
-             "browsers",
+        "search for cookies (e.g., ashu3ae.default) -- if none given it "
+        "will find the configured default profile. Unused for non-Firefox "
+        "browsers",
     )
     parser.add_argument(
         "-o",

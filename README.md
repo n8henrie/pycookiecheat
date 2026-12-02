@@ -85,7 +85,7 @@ Netscape Cookie File Format.
 from pycookiecheat import BrowserType, get_cookies
 import requests
 
-url = 'https://n8henrie.com'
+url = "https://n8henrie.com"
 
 # Uses Chrome's default cookies filepath by default
 cookies = get_cookies(url)

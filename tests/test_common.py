@@ -68,10 +68,14 @@ def test_cli() -> None:
     args = _cli().parse_args(["github.com", "-vv"])
     assert args.verbose == 2
 
-    args = _cli().parse_args(["n8henrie.com",
-                              "--browser",
-                              "firefox",
-                              "--firefox-profile",
-                              "ssr3gryw.default"])
+    args = _cli().parse_args(
+        [
+            "n8henrie.com",
+            "--browser",
+            "firefox",
+            "--firefox-profile",
+            "ssr3gryw.default",
+        ]
+    )
     assert args.browser == BrowserType.FIREFOX
-    assert args.firefox_profile == 'ssr3gryw.default'
+    assert args.firefox_profile == "ssr3gryw.default"

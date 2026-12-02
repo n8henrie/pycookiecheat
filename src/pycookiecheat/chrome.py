@@ -114,7 +114,7 @@ def get_macos_config(browser: BrowserType) -> dict:
             BrowserType.CHROMIUM: "Chromium/Default/Cookies",
             BrowserType.BRAVE: "BraveSoftware/Brave-Browser/Default/Cookies",
             BrowserType.SLACK: "Slack/Cookies",
-            BrowserType.VIVALDI: "Vivaldi/Default/Cookies"
+            BrowserType.VIVALDI: "Vivaldi/Default/Cookies",
         }[browser]
     except KeyError as e:
         errmsg = (
@@ -134,7 +134,8 @@ def get_macos_config(browser: BrowserType) -> dict:
         isAppStore = True
         cookie_file = (
             "~/Library/Containers/com.tinyspeck.slackmacgap/Data"
-            / app_support / cookies_suffix
+            / app_support
+            / cookies_suffix
         )
 
     browser_name = browser.title()
@@ -295,11 +296,13 @@ def chrome_cookies(
     # `--disable-features=KeychainKeyProviderUserDataDirProtection` flag,
     # which is the approach we are taking in our tests.
     # See also: https://github.com/chromium/chromium/blob/0de985b1a47f5a7047824c742e6db9e0e8a095d9/chrome/browser/browser_process_impl.cc#L1707
-    config.update({
-        "init_vector": b" " * 16,
-        "length": 16,
-        "salt": b"saltysalt",
-    })
+    config.update(
+        {
+            "init_vector": b" " * 16,
+            "length": 16,
+            "salt": b"saltysalt",
+        }
+    )
 
     if cookie_file is None:
         cookie_file = config["cookie_file"]
