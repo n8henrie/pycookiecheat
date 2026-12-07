@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import typing as t
 import urllib.parse
@@ -48,6 +49,15 @@ class Cookie:
         )
 
 
+def _is_ip_address(hostname: str) -> bool:
+    """Tell whether `hostname` is an IP address (IPv6 between brackets)."""
+    try:
+        ipaddress.ip_address(hostname.removeprefix("[").removesuffix("]"))
+    except ValueError:
+        return False
+    return True
+
+
 def generate_host_keys(hostname: str) -> t.Iterator[str]:
     """Yield keys for `hostname`, from least to most specific.
 
@@ -58,9 +68,10 @@ def generate_host_keys(hostname: str) -> t.Iterator[str]:
     foo.example.com
     .foo.example.com
 
-    Treat "localhost" explicitly by returning only itself.
+    Treat hosts without a dot (such as "localhost" or an intranet name) and
+    IP addresses explicitly by returning only themselves.
     """
-    if hostname == "localhost":
+    if "." not in hostname or _is_ip_address(hostname):
         yield hostname
         return
 
@@ -134,16 +145,22 @@ def write_cookie_file(path: Path | str, cookies: list[Cookie]) -> None:
 
 
 def get_domain(url: str) -> str:
-    """Return domain for url.
+    """Return the host of url, as browsers store it for cookies.
+
+    That is without the port or the credentials, in lower case, and with IPv6
+    addresses between brackets.
 
     If the scheme is not specified, `https://` is assumed.
     """
-    parsed_url = urllib.parse.urlparse(url)
-    if not parsed_url.scheme:
-        parsed_url = urllib.parse.urlparse(f"https://{url}")
+    # Without "//", urlsplit("example.org:8443") takes "example.org" for the
+    # scheme
+    if "//" not in url:
+        url = f"https://{url}"
 
-    domain = parsed_url.netloc
-    return domain
+    hostname = urllib.parse.urlsplit(url).hostname or ""
+    if ":" in hostname:
+        return f"[{hostname}]"
+    return hostname
 
 
 def get_cookies(

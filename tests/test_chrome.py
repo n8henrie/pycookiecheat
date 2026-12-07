@@ -92,6 +92,26 @@ def test_no_cookies(ci_setup: str) -> None:
     assert empty_dict == dict()
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://n8henrie.com:443/",
+        "https://n8henrie.com:8443/some/path",
+        "n8henrie.com:8443",
+        "HTTPS://N8henrie.COM/",
+    ],
+)
+def test_fake_cookie_url_variants(ci_setup: str, url: str) -> None:
+    """Find the cookies whatever the port and the case of the URL."""
+    cookies = t.cast(
+        dict,
+        chrome_cookies(
+            url, cookie_file=ci_setup, browser=BrowserType(BROWSER)
+        ),
+    )
+    assert cookies.get("test_pycookiecheat") == "It worked!"
+
+
 def test_fake_cookie(ci_setup: str) -> None:
     """Tests a fake cookie from the website below.
 
