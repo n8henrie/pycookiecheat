@@ -107,6 +107,7 @@ manually specifying something like
 
 - Returns decrypted cookies from Google Chrome, Brave, or Slack, on MacOS or
   Linux.
+- Returns cookies from Firefox on MacOS, Linux, or Windows.
 - Optionally outputs cookies to file (thanks to Muntashir Al-Islam!)
 
 ## FAQ / Troubleshooting
@@ -135,8 +136,12 @@ $ sqlite3 ~/snap/firefox/common/.mozilla/firefox/Profile\ Groups/*.sqlite 'SELEC
 
 ### How about Windows?
 
-I don't use Windows or have a PC, so I won't be adding support myself. Feel
-free to make a PR :)
+Firefox is supported on Windows, and tested in CI on a Windows runner.
+
+Chrome and other Chromium-based browsers are not: on Windows they encrypt
+cookies with a different scheme, and recent versions of Google Chrome bind the
+key to the browser itself (App-Bound Encryption), which can't be read without
+administrator rights.
 
 ### I get an installation error with the `cryptography` module on OS X
 (pycookiecheat <v0.4.0)

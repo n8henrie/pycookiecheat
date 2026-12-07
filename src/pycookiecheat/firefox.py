@@ -20,6 +20,8 @@ import shutil
 import sqlite3
 import sys
 import tempfile
+from contextlib import closing
+from os import environ
 from pathlib import Path
 
 from pycookiecheat.common import (
@@ -61,7 +63,7 @@ FIREFOX_OS_PROFILE_DIRS: dict[str, dict[str, list[str]]] = {
         BrowserType.FIREFOX: ["~/Library/Application Support/Firefox"],
     },
     "windows": {
-        BrowserType.FIREFOX: ["~/AppData/Roaming/Mozilla/Firefox/Profiles"],
+        BrowserType.FIREFOX: ["~/AppData/Roaming/Mozilla/Firefox"],
     },
 }
 
@@ -83,8 +85,14 @@ def _get_profiles_dir_for_os(
             f"OS must be one of {list(FIREFOX_OS_PROFILE_DIRS.keys())}"
         )
 
-    ff_path = Path(os_config[browser][0]).expanduser()
-    for ff_dir in os_config[browser]:
+    ff_dirs = list(os_config[browser])
+    # The roaming application data folder can be moved (e.g. folder
+    # redirection), `%APPDATA%` gives its actual location.
+    if os == "windows" and (appdata := environ.get("APPDATA")):
+        ff_dirs.insert(0, str(Path(appdata) / "Mozilla" / "Firefox"))
+
+    ff_path = Path(ff_dirs[0]).expanduser()
+    for ff_dir in ff_dirs:
         candidate = Path(ff_dir).expanduser()
         if candidate.exists():
             ff_path = candidate
@@ -190,7 +198,9 @@ def _load_firefox_cookie_db(
     db_file = tmp_dir / "cookies.sqlite"
     if not db_file.exists():
         raise FileNotFoundError(f"no Firefox cookies DB in temp dir {tmp_dir}")
-    with sqlite3.connect(db_file) as con:
+    # `with sqlite3.connect()` doesn't close the connection, and Windows can't
+    # delete the temporary copy while it is open.
+    with closing(sqlite3.connect(db_file)) as con:
         con.execute("PRAGMA journal_mode=OFF;")  # merge WAL
     return db_file
 
@@ -250,9 +260,9 @@ def firefox_cookies(
         db_file = _load_firefox_cookie_db(
             profiles_dir, Path(tmp_dir), profile_name, cookie_file
         )
-        for host_key in generate_host_keys(domain):
-            with sqlite3.connect(db_file) as con:
-                con.row_factory = sqlite3.Row
+        with closing(sqlite3.connect(db_file)) as con:
+            con.row_factory = sqlite3.Row
+            for host_key in generate_host_keys(domain):
                 res = con.execute(FIREFOX_COOKIE_SELECT_SQL, (host_key,))
                 for row in res.fetchall():
                     cookies.append(Cookie(**row))

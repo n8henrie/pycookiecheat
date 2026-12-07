@@ -1,6 +1,7 @@
 """Tests for Firefox cookies & helper functions."""
 
 import re
+import time
 import typing as t
 from datetime import UTC, datetime, timedelta
 from http.cookies import SimpleCookie
@@ -247,17 +248,19 @@ def set_cookie(profiles: Path, cookie_server: int) -> t.Iterator[None]:
             ["~/.mozilla/firefox", "~/snap/firefox/common/.mozilla/firefox/"],
         ),
         ("macos", ["~/Library/Application Support/Firefox"]),
-        ("windows", ["~/AppData/Roaming/Mozilla/Firefox/Profiles"]),
+        ("windows", ["~/AppData/Roaming/Mozilla/Firefox"]),
     ],
 )
 def test_get_profiles_dir_for_os_valid(
-    os_name: str, expected_dirs: str
+    os_name: str, expected_dirs: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Test profile paths for each OS.
 
     Test only implicit "Firefox" default, since it's the only type we currently
     support.
     """
+    # `%APPDATA%` takes precedence on Windows, see the test below
+    monkeypatch.delenv("APPDATA", raising=False)
     expected_path = Path(expected_dirs[0]).expanduser()
     for expected_dir in expected_dirs:
         candidate = Path(expected_dir).expanduser()
@@ -267,6 +270,16 @@ def test_get_profiles_dir_for_os_valid(
 
     profiles_dir = _get_profiles_dir_for_os(os_name, BrowserType.FIREFOX)
     assert profiles_dir == expected_path
+
+
+def test_get_profiles_dir_for_os_windows_appdata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Use `%APPDATA%` on Windows, it may not be in the home directory."""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    assert _get_profiles_dir_for_os("windows", BrowserType.FIREFOX) == (
+        tmp_path / "Mozilla" / "Firefox"
+    )
 
 
 def test_get_profiles_dir_for_os_invalid() -> None:
@@ -397,3 +410,65 @@ def test_firefox_cookies_os_invalid(profiles: Path) -> None:
     with patch("sys.platform", "invalid"):
         with pytest.raises(OSError):
             firefox_cookies("http://localhost")
+
+
+def test_firefox_cookies_windows_layout(
+    tmp_path: Path, cookie_server: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Find the default profile where Firefox puts it on Windows.
+
+    `profiles.ini` is in `%APPDATA%/Mozilla/Firefox` and refers to the
+    profile directories as `Profiles/<name>`. The profiles directory is not
+    mocked, so this test checks the real lookup (and, on Windows, the real
+    file copy).
+    """
+    firefox_dir = tmp_path / "Mozilla" / "Firefox"
+    profile_dir = firefox_dir / "Profiles" / TEST_PROFILE_DIR
+    profile_dir.mkdir(parents=True)
+    (firefox_dir / "profiles.ini").write_text(
+        PROFILES_INI_VERSION2.replace(
+            f"={TEST_PROFILE_DIR}", f"=Profiles/{TEST_PROFILE_DIR}"
+        )
+    )
+    with (
+        sync_playwright() as p,
+        p.firefox.launch_persistent_context(
+            user_data_dir=profile_dir
+        ) as context,
+    ):
+        context.new_page().goto(
+            f"http://localhost:{cookie_server}", timeout=1000
+        )
+
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    with patch("sys.platform", "win32"):
+        cookies = t.cast(dict, firefox_cookies("http://localhost"))
+    assert cookies["foo"] == "bar"
+
+
+def test_firefox_cookies_while_running(
+    profiles: Path, cookie_server: int
+) -> None:
+    """Read the cookies while Firefox is running and holds its database."""
+    profile_dir = profiles / TEST_PROFILE_DIR
+    with (
+        sync_playwright() as p,
+        p.firefox.launch_persistent_context(
+            user_data_dir=profile_dir
+        ) as context,
+    ):
+        context.new_page().goto(
+            f"http://localhost:{cookie_server}", timeout=1000
+        )
+        # Firefox writes its cookies to the database asynchronously
+        for _ in range(20):
+            cookies = t.cast(
+                dict,
+                firefox_cookies(
+                    "http://localhost", profile_name=TEST_PROFILE_DIR
+                ),
+            )
+            if "foo" in cookies:
+                break
+            time.sleep(0.5)
+    assert cookies["foo"] == "bar"
