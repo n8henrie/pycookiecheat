@@ -354,6 +354,27 @@ def test_firefox_cookies(set_cookie: None) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost:{port}/",
+        "localhost:{port}",
+        "HTTP://LocalHost:{port}/",
+    ],
+)
+def test_firefox_cookies_url_with_port(
+    set_cookie: None, cookie_server: int, url: str
+) -> None:
+    """Find the cookies whatever the port and the case of the URL."""
+    cookies = t.cast(
+        dict,
+        firefox_cookies(
+            url.format(port=cookie_server), profile_name=TEST_PROFILE_DIR
+        ),
+    )
+    assert cookies["foo"] == "bar"
+
+
 def test_firefox_no_cookies(profiles: Path) -> None:
     """Ensure Firefox cookies for an unvisited site are empty."""
     cookies = firefox_cookies(

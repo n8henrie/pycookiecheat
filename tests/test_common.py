@@ -9,6 +9,7 @@ from pycookiecheat.common import (
     BrowserType,
     Cookie,
     generate_host_keys,
+    get_domain,
 )
 
 
@@ -47,11 +48,40 @@ def test_cookie_as_cookie_file_line(
             ],
         ),
         ("localhost", ["localhost"]),
+        ("intranet", ["intranet"]),
+        ("127.0.0.1", ["127.0.0.1"]),
+        ("[::1]", ["[::1]"]),
+        ("[2001:db8::1]", ["[2001:db8::1]"]),
     ],
 )
 def test_generate_host_keys(host: str, host_keys: t.Iterable[str]) -> None:
     """Test `generate_host_keys()` with various example hostnames."""
     assert list(generate_host_keys(host)) == host_keys
+
+
+@pytest.mark.parametrize(
+    "url,domain",
+    [
+        ("https://example.org", "example.org"),
+        ("https://example.org/path?query", "example.org"),
+        ("example.org", "example.org"),
+        # Browsers store the host of a cookie without the port
+        ("https://example.org:8443/", "example.org"),
+        ("example.org:8443", "example.org"),
+        ("http://localhost:8080/", "localhost"),
+        ("localhost:8080", "localhost"),
+        ("http://intranet:8080/", "intranet"),
+        ("http://127.0.0.1:8080/", "127.0.0.1"),
+        # ... in lower case, and IPv6 addresses between brackets
+        ("https://WWW.Example.ORG/", "www.example.org"),
+        ("http://[::1]:8080/", "[::1]"),
+        ("http://[2001:DB8::1]/", "[2001:db8::1]"),
+        ("https://user:password@example.org/", "example.org"),
+    ],
+)
+def test_get_domain(url: str, domain: str) -> None:
+    """Test `get_domain()` returns the host as browsers store it."""
+    assert get_domain(url) == domain
 
 
 def test_cli() -> None:
